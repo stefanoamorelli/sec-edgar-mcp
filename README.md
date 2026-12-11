@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/d310eb42-b3ca-467d-92f7-7d132e6274fe
 
 The `-i` flag is required for MCP's JSON-RPC communication.
 
-For other installation methods (pip, uv), see the [documentation](https://sec-edgar-mcp.amorelli.tech/setup/quickstart).
+For other installation methods (pip, uv), see the [documentation](https://sec-edgar-mcp.amorelli.tech/quickstart).
 
 ## Tools
 
