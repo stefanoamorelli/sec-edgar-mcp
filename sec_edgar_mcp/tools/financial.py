@@ -1,5 +1,6 @@
 """Financial data tools for SEC EDGAR data."""
 
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from .base import BaseTools, ToolResponse, json_safe
@@ -23,17 +24,27 @@ class FinancialTools(BaseTools):
         identifier: str,
         statement_type: str = "all",
         form_type: Optional[str] = None,
+        as_of: Optional[str] = None,
     ) -> ToolResponse:
-        """Get financial statements from the latest matching SEC filing."""
+        """Get financial statements from the latest matching SEC filing.
+
+        When ``as_of`` (YYYY-MM-DD) is given, only filings filed on or before
+        that date are considered, so the result is what was public then.
+        """
         try:
             if form_type not in (None, "10-K", "10-Q"):
                 return {"success": False, "error": 'form_type must be "10-K" or "10-Q"'}
+            if as_of is not None:
+                try:
+                    datetime.strptime(as_of, "%Y-%m-%d")
+                except ValueError:
+                    return {"success": False, "error": "as_of must be a date in YYYY-MM-DD format"}
 
             company = self.client.get_company(identifier)
             if form_type:
-                latest_filing = company.get_filings(form=form_type).latest()
+                latest_filing = self._latest_filing(company, form_type, as_of)
             else:
-                latest_filing, form_type = self._get_latest_financial_filing(company)
+                latest_filing, form_type = self._get_latest_financial_filing(company, as_of)
 
             if not latest_filing:
                 if form_type:
@@ -347,17 +358,24 @@ class FinancialTools(BaseTools):
 
     # Private helper methods
 
-    def _get_latest_financial_filing(self, company):
-        """Get the most recent 10-K or 10-Q filing."""
+    @staticmethod
+    def _latest_filing(company, form_type, as_of=None):
+        """Latest filing of a form, optionally only those filed on or before as_of."""
+        if as_of:
+            return company.get_filings(form=form_type, before=as_of, deep=True).latest()
+        return company.get_filings(form=form_type).latest()
+
+    def _get_latest_financial_filing(self, company, as_of=None):
+        """Get the most recent 10-K or 10-Q filing (filed on or before as_of if given)."""
         latest_10k = latest_10q = None
 
         try:
-            latest_10k = company.get_filings(form="10-K").latest()
+            latest_10k = self._latest_filing(company, "10-K", as_of)
         except Exception:
             pass
 
         try:
-            latest_10q = company.get_filings(form="10-Q").latest()
+            latest_10q = self._latest_filing(company, "10-Q", as_of)
         except Exception:
             pass
 

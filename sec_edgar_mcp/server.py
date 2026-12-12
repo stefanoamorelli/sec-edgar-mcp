@@ -170,7 +170,7 @@ def get_filing_sections(identifier: str, accession_number: str, form_type: str):
 # =============================================================================
 
 
-def get_financials(identifier: str, statement_type: str = "all", form_type: str = None):
+def get_financials(identifier: str, statement_type: str = "all", form_type: str = None, as_of: str = None):
     f"""
     Extract financial statements from the latest matching SEC filing.
 
@@ -185,6 +185,9 @@ def get_financials(identifier: str, statement_type: str = "all", form_type: str 
         statement_type: "income", "balance", "cash", or "all" (default: "all")
         form_type: "10-K" or "10-Q". When omitted, the latest of either form
             is used.
+        as_of: Optional YYYY-MM-DD. Only filings filed on or before this date
+            are considered, so the statements are what was public then (later
+            restatements are excluded). Omit for the latest filing.
 
     Returns:
         Financial statement data with exact values from XBRL.
@@ -195,7 +198,7 @@ def get_financials(identifier: str, statement_type: str = "all", form_type: str 
       <period>Note the fiscal period end date.</period>
     </presentation>
     """
-    return financial_tools.get_financials(identifier, statement_type, form_type)
+    return financial_tools.get_financials(identifier, statement_type, form_type, as_of)
 
 
 def get_segment_data(identifier: str, segment_type: str = "geographic"):
