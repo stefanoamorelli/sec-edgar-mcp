@@ -69,6 +69,24 @@ class CompanyTools(BaseTools):
         except Exception as e:
             return {"success": False, "error": f"Failed to get company facts: {e}"}
 
+    @staticmethod
+    def _latest_fact(unit_data):
+        """Pick the latest full-year fact; fall back to the latest of any period.
+
+        Sorting on ``end`` alone returned year-to-date values (e.g. a 9-month
+        net income) because they end after the fiscal year. Ties on ``end`` are
+        broken by ``filed`` so the most recent filing wins.
+        """
+
+        def annual(x):
+            return x.get("fp") == "FY" and str(x.get("form", "")).startswith(("10-K", "20-F", "40-F"))
+
+        def key(x):
+            return (x.get("end", ""), x.get("filed", ""))
+
+        pool = [x for x in unit_data if annual(x)] or list(unit_data)
+        return max(pool, key=key) if pool else None
+
     def _extract_metrics(self, facts) -> Dict[str, Any]:
         """Extract key financial metrics from company facts."""
         metrics: Dict[str, Any] = {}
@@ -104,9 +122,8 @@ class CompanyTools(BaseTools):
                 if not unit_data:
                     continue
 
-                sorted_data = sorted(unit_data, key=lambda x: x.get("end", ""), reverse=True)
-                if sorted_data:
-                    latest = sorted_data[0]
+                latest = self._latest_fact(unit_data)
+                if latest:
                     metrics[metric] = {
                         "value": float(latest.get("val", 0)),
                         "unit": unit_type,
