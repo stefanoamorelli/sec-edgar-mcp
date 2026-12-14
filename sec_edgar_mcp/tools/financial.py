@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 
-from .base import BaseTools, ToolResponse, json_safe
+from .base import BaseTools, ToolResponse, json_safe, latest_fact
 from .xbrl import (
     BALANCE_CONCEPTS,
     CASH_FLOW_CONCEPTS,
@@ -462,9 +462,8 @@ class FinancialTools(BaseTools):
                 if not unit_data:
                     continue
 
-                sorted_data = sorted(unit_data, key=lambda x: x.get("end", ""), reverse=True)
-                if sorted_data:
-                    latest = sorted_data[0]
+                latest = latest_fact(unit_data)
+                if latest:
                     result_metrics[metric] = {
                         "value": float(latest.get("val", 0)),
                         "unit": unit_type,
@@ -472,6 +471,8 @@ class FinancialTools(BaseTools):
                         "form": latest.get("form", ""),
                         "fiscal_year": latest.get("fy", ""),
                         "fiscal_period": latest.get("fp", ""),
+                        "start": latest.get("start", ""),
+                        "filed": latest.get("filed", ""),
                     }
                     break
 

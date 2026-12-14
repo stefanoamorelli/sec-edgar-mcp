@@ -79,3 +79,16 @@ class BaseTools:
         if period_days:
             ref["period_analyzed"] = f"Last {period_days} days from {datetime.now().strftime('%Y-%m-%d')}"
         return ref
+
+
+def latest_fact(unit_data):
+    """Pick the most recent Company Facts row for a concept.
+
+    Several rows can share the same ``end``: a 3-month and a year-to-date value,
+    and restatements filed later. Prefer the latest ``end``, then the latest
+    ``filed``, then the latest ``start`` (the shortest duration, so a quarter wins
+    over its year-to-date row).
+    """
+    if not unit_data:
+        return None
+    return max(unit_data, key=lambda x: (x.get("end", ""), x.get("filed", ""), x.get("start", "")))

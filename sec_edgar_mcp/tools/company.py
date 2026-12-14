@@ -4,7 +4,7 @@ from typing import Any, Dict
 
 from ..core.models import CompanyInfo
 from ..utils.exceptions import CompanyNotFoundError
-from .base import BaseTools, ToolResponse
+from .base import BaseTools, ToolResponse, latest_fact
 
 
 class CompanyTools(BaseTools):
@@ -104,9 +104,8 @@ class CompanyTools(BaseTools):
                 if not unit_data:
                     continue
 
-                sorted_data = sorted(unit_data, key=lambda x: x.get("end", ""), reverse=True)
-                if sorted_data:
-                    latest = sorted_data[0]
+                latest = latest_fact(unit_data)
+                if latest:
                     metrics[metric] = {
                         "value": float(latest.get("val", 0)),
                         "unit": unit_type,
@@ -114,6 +113,8 @@ class CompanyTools(BaseTools):
                         "form": latest.get("form", ""),
                         "fiscal_year": latest.get("fy", ""),
                         "fiscal_period": latest.get("fp", ""),
+                        "start": latest.get("start", ""),
+                        "filed": latest.get("filed", ""),
                     }
                     break
 
